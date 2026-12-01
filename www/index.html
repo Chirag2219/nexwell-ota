@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,7 +7,10 @@
   <link rel="icon" type="image/jpeg" href="assets/nexwell-icon.jpg" />
   <link rel="apple-touch-icon" href="assets/nexwell-icon.jpg" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#060d1a" />
+  <meta name="theme-color" content="#F2F6FC" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -18,6 +21,31 @@
   </div>
 
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Material 3 Bluetooth Pop-Up Sheet -->
+  <div id="btPopupModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="m3-bt-sheet">
+      <div class="flex-between mb-2">
+        <span class="badge badge-mint">● Bluetooth Connected</span>
+        <button id="btPopupCloseBtn" type="button" class="btn btn-glass btn-sm">✕</button>
+      </div>
+      <div style="display:flex; justify-content:center; margin:10px 0 14px;">
+        <div id="btPopupIcon" class="bt-logo-ring pulse" style="width:76px; height:76px; font-size:2.1rem; border-radius:26px;">🎧</div>
+      </div>
+      <h2 id="btPopupModel" style="font-size:1.35rem; margin-bottom:4px;">Headphones</h2>
+      <div id="btPopupType" class="xs muted mb-2">Active Bluetooth Audio</div>
+      <div class="glass-subcard mb-2" style="text-align:left;">
+        <div class="flex-between">
+          <span class="small" style="font-weight:700;">Battery Level</span>
+          <strong id="btPopupBattery" style="color:var(--green-ok); font-size:1rem;">--%</strong>
+        </div>
+        <div class="m3-battery-bar">
+          <div id="btPopupBatteryBar" class="m3-battery-fill" style="width:0%;"></div>
+        </div>
+      </div>
+      <button id="btPopupDoneBtn" type="button" class="btn btn-primary" style="width:100%;">Done</button>
+    </div>
+  </div>
 
   <!-- Live Alarm / 30-Min Water Modal -->
   <div id="alertModal" class="modal-overlay" role="dialog" aria-modal="true">
@@ -228,34 +256,13 @@
           </div>
         </div>
 
-        <!-- Connected Devices Widget (Watch, Headphones, TWS) -->
+        <!-- Live Connected Bluetooth Device Only -->
         <div class="glass-card col-6">
           <div class="card-header">
-            <div class="card-title"><span class="icon-badge">⌚</span> <span data-i18n="devices_title">Connected Devices</span></div>
-            <button id="scanBtBtn" type="button" class="btn btn-primary btn-sm">📡 Sync Bluetooth</button>
+            <div class="card-title"><span class="icon-badge">🎧</span> <span data-i18n="devices_title">Connected Device</span></div>
+            <button id="scanBtBtn" type="button" class="btn btn-primary btn-sm">📡 Detect Bluetooth</button>
           </div>
-          <form id="addDeviceForm" class="glass-subcard mb-2">
-            <div class="form-grid-3">
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label">Device Name</label>
-                <input id="devNameInput" type="text" class="glass-input" placeholder="Watch / Buds" required />
-              </div>
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label">Type</label>
-                <select id="devTypeInput" class="glass-select">
-                  <option value="Watch">Watch</option>
-                  <option value="Headphones">Headphones</option>
-                  <option value="TWS">TWS Earbuds</option>
-                  <option value="Smart Ring">Smart Ring</option>
-                  <option value="Smart Scale">Smart Scale</option>
-                </select>
-              </div>
-              <div class="field-group" style="margin-bottom:0; justify-content:flex-end;">
-                <button type="submit" class="btn btn-glass">+ Add</button>
-              </div>
-            </div>
-          </form>
-          <div id="devicesManageList" class="item-list"></div>
+          <div id="activeBluetoothBox"></div>
         </div>
 
         <!-- Water & Alarm Widget (Countdown stays in top Dynamic Island Bar only) -->
@@ -274,8 +281,8 @@
                 <circle id="waterRingProgress" class="ring-progress" cx="60" cy="60" r="50" stroke="url(#waterGrad)" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
                 <defs>
                   <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#06d6f2" />
-                    <stop offset="100%" stop-color="#1ef2a3" />
+                    <stop offset="0%" stop-color="#0055FF" />
+                    <stop offset="100%" stop-color="#00A8FF" />
                   </linearGradient>
                 </defs>
               </svg>
@@ -563,7 +570,7 @@
         <div class="glass-card col-12">
           <div class="card-header">
             <div class="card-title"><span class="icon-badge">🚀</span> App Updates (GitHub OTA)</div>
-            <span id="otaVersionBadge" class="badge badge-cyan">v2.9.0 · Bundle 1</span>
+            <span id="otaVersionBadge" class="badge badge-cyan">v3.0.2 · Bundle 3</span>
           </div>
           <div class="glass-subcard flex-between">
             <div>
@@ -587,22 +594,26 @@
           <div class="card-header"><div class="card-title"><span class="icon-badge">💎</span> <span data-i18n="dev_title">Developer & Donation</span></div></div>
           <div class="flex-between" style="gap:16px;">
             <div class="flex-row" style="gap:14px;">
-              <img src="assets/nexwell-icon.jpg" alt="NexWell" style="width:60px; height:60px; border-radius:16px; border:1.5px solid var(--accent-cyan);" />
+              <img src="assets/nexwell-icon.jpg" alt="NexWell" style="width:60px; height:60px; border-radius:16px; border:1.2px solid var(--blue-base);" />
               <div>
                 <h3>NexWell · Developed by Chirago0o</h3>
-                <a href="https://lanceroms.patientpenguin1.chatgpt.site" target="_blank" rel="noopener noreferrer" style="color:var(--accent-cyan); font-weight:700; font-size:0.88rem; display:block;">
-                  https://lanceroms.patientpenguin1.chatgpt.site
+                <a href="https://lanceroms.patientpenguin1.chatgpt.site" target="_blank" rel="noopener noreferrer" style="color:var(--blue-base); font-weight:700; font-size:0.86rem; display:block; margin-top:2px;">
+                  🌐 https://lanceroms.patientpenguin1.chatgpt.site
                 </a>
-                <a href="https://t.me/LanceRomsUpdates" target="_blank" rel="noopener noreferrer" style="color:var(--accent-mint); font-weight:700; font-size:0.86rem; display:inline-block; margin-top:4px;">
+                <a href="https://github.com/Chirag2219/nexwell-ota" target="_blank" rel="noopener noreferrer" style="color:var(--blue-base); font-weight:700; font-size:0.86rem; display:block; margin-top:3px;">
+                  💻 GitHub: https://github.com/Chirag2219/nexwell-ota
+                </a>
+                <a href="https://t.me/LanceRomsUpdates" target="_blank" rel="noopener noreferrer" style="color:var(--green-ok); font-weight:700; font-size:0.86rem; display:inline-block; margin-top:3px;">
                   ✈️ Telegram: t.me/LanceRomsUpdates
                 </a>
               </div>
             </div>
             <div class="flex-row">
-              <a href="https://t.me/LanceRomsUpdates" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">✈️ Join Telegram</a>
-              <span class="badge badge-mint" style="font-size:0.85rem; padding:7px 12px;">UPI: chiragdev@ptyes</span>
+              <a href="https://github.com/Chirag2219/nexwell-ota" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">💻 GitHub Repo</a>
+              <a href="https://t.me/LanceRomsUpdates" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">✈️ Telegram</a>
+              <span class="badge badge-mint" style="font-size:0.84rem; padding:7px 12px;">UPI: chiragdev@ptyes</span>
               <button id="copyDonationBtn" type="button" class="btn btn-glass btn-sm">📋 Copy UPI</button>
-              <a href="upi://pay?pa=chiragdev@ptyes&pn=Chirago0o&cu=INR" class="btn btn-primary btn-sm">☕ Donate</a>
+              <a href="upi://pay?pa=chiragdev@ptyes&pn=Chirago0o&cu=INR" class="btn btn-orange btn-sm">☕ Donate</a>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 {
-  "bundleVersion": 1,
+  "bundleVersion": 3,
   "bundleBaseUrl": "https://raw.githubusercontent.com/Chirag2219/nexwell-ota/main/www/",
   "files": [
     "index.html",
@@ -9,8 +9,8 @@
     "services.js",
     "app.js"
   ],
-  "apkVersionCode": 7,
-  "apkVersionName": "2.9.0",
-  "apkUrl": "https://github.com/Chirag2219/nexwell-ota/releases/latest/download/NexWell.apk",
-  "changelog": "NexWell v2.9.0 — GitHub OTA Web-Bundle & APK Release Updates enabled."
+  "apkVersionCode": 10,
+  "apkVersionName": "3.0.2",
+  "apkUrl": "https://github.com/Chirag2219/nexwell-ota/raw/main/NexWell.apk",
+  "changelog": "NexWell v3.0.2 — Light Liquid-Glass UI, Live Bluetooth Pop-Up & Faster OTA."
 }

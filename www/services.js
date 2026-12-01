@@ -595,34 +595,41 @@
     });
   }
 
-  // ---- Web Bluetooth / Native Android Paired Bluetooth Scanner ----
+  // ---- Live Connected Bluetooth Device Only (Auto-Detect Model, Type & Battery) ----
   async function scanBluetoothDevice() {
-    if (window.NexWellAndroid && typeof window.NexWellAndroid.getPairedDevicesJson === "function") {
-      try {
-        if (typeof window.NexWellAndroid.requestPermissionsIfNeeded === "function") {
-          window.NexWellAndroid.requestPermissionsIfNeeded();
-        }
-        const raw = window.NexWellAndroid.getPairedDevicesJson();
-        const list = JSON.parse(raw || "[]");
-        if (list.length) return { multiple: true, devices: list };
-      } catch (_) {}
+    if (window.NexWellAndroid && typeof window.NexWellAndroid.getActiveConnectedDeviceJson === "function") {
+      if (typeof window.NexWellAndroid.requestPermissionsIfNeeded === "function") {
+        window.NexWellAndroid.requestPermissionsIfNeeded();
+      }
+      const raw = window.NexWellAndroid.getActiveConnectedDeviceJson();
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.name ? parsed : null;
     }
 
     if (!("bluetooth" in navigator)) {
-      throw new Error("Pair your Watch/Headphones/TWS in Bluetooth settings or add them manually below.");
+      throw new Error("Connect your Headphones, TWS, or Watch in Bluetooth settings, then tap Detect Bluetooth.");
     }
     const device = await navigator.bluetooth.requestDevice({
       acceptAllDevices: true,
       optionalServices: ["battery_service", "heart_rate"]
     });
+    let battery = null;
+    try {
+      const server = await device.gatt.connect();
+      const svc = await server.getPrimaryService("battery_service");
+      const ch = await svc.getCharacteristic("battery_level");
+      const val = await ch.readValue();
+      battery = val.getUint8(0);
+    } catch (_) {}
+
+    const name = device.name || "Bluetooth Audio";
+    const type = /watch|band|garmin|fit|amazfit/i.test(name) ? "Watch" : /buds|pods|tws|ear/i.test(name) ? "TWS" : "Headphones";
     return {
       id: "bt_" + (device.id || Date.now()),
-      name: device.name || "Bluetooth Wearable",
-      type: /watch|band|garmin|fit|amazfit/i.test(device.name || "") ? "Watch" : /buds|pods|tws|ear/i.test(device.name || "") ? "TWS" : "Headphones",
+      name,
+      type,
       connected: true,
-      battery: 88,
-      metric: "Paired via Bluetooth",
-      isRealBluetooth: true
+      battery
     };
   }
 

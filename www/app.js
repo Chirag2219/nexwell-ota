@@ -41,7 +41,8 @@
   const TODAY = getTodayKey();
 
   const DEFAULT_STATE = {
-    theme: "dark",
+    theme: "light",
+    uiV3LightApplied: false,
     activeTab: "home",
     profile: {
       username: "Alex Rivera",
@@ -66,11 +67,6 @@
       todayMl: 750,
       date: TODAY
     },
-    devices: [
-      { id: "dev_watch", name: "NexWatch Ultra 2", type: "Watch", connected: true, battery: 86, metric: "72 bpm · 6,420 steps" },
-      { id: "dev_hp", name: "Studio ANC Headphones", type: "Headphones", connected: true, battery: 91, metric: "Spatial Audio" },
-      { id: "dev_tws", name: "PulsePods TWS Pro", type: "TWS", connected: true, battery: 78, metric: "L 78% · R 80%" }
-    ],
     alarms: [
       { id: "al_1", time: "06:30", label: "Morning Workout & Hydration", tone: "Crystal Pulse", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], enabled: true, lastTriggeredDate: "" },
       { id: "al_2", time: "22:30", label: "Sleep Recovery Wind-Down", tone: "Zen Chime", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], enabled: true, lastTriggeredDate: "" }
@@ -123,6 +119,12 @@
   };
 
   let state = loadState(DEFAULT_STATE);
+  if (!state.uiV3LightApplied) {
+    state.theme = "light";
+    state.uiV3LightApplied = true;
+    saveState(state);
+  }
+  let activeDevice = null; // Live connected Bluetooth device only (resets on disconnect)
   let photosCache = [];
   let calendarCursor = new Date(TODAY + "T00:00:00");
   let selectedBuilderDay = getCurrentWeekdayShort();
@@ -383,34 +385,81 @@
     document.getElementById("alertModal").classList.add("open");
   }
 
-  // ---- Devices ----
+  // ---- Live Connected Bluetooth Device Only ----
   function getDeviceEmoji(type) {
-    return { Watch: "⌚", Headphones: "🎧", TWS: "🎵", "Smart Ring": "💍", "Smart Scale": "⚖️" }[type] || "📡";
+    return { Watch: "⌚", Headphones: "🎧", TWS: "🎵", Speaker: "🔊" }[type] || "🎧";
   }
 
-  function renderDevicesUI() {
-    const mgList = document.getElementById("devicesManageList");
-    if (!state.devices.length) {
-      mgList.innerHTML = `<div class="muted small">No devices added yet.</div>`;
+  function showBtMaterialPopup(dev) {
+    if (!dev || !dev.name) return;
+    const bat = typeof dev.battery === "number" && dev.battery >= 0 ? dev.battery : null;
+    document.getElementById("btPopupIcon").textContent = getDeviceEmoji(dev.type);
+    document.getElementById("btPopupModel").textContent = dev.name;
+    document.getElementById("btPopupType").textContent = `${dev.type || "Bluetooth Audio"} · Connected`;
+    document.getElementById("btPopupBattery").textContent = bat !== null ? `${bat}%` : "Connected";
+    document.getElementById("btPopupBatteryBar").style.width = bat !== null ? `${bat}%` : "100%";
+    document.getElementById("btPopupModal").classList.add("open");
+  }
+
+  function renderActiveBluetoothUI() {
+    const box = document.getElementById("activeBluetoothBox");
+    if (!activeDevice || !activeDevice.name) {
+      box.innerHTML = `
+        <div class="glass-subcard" style="text-align:center; padding:22px 14px;">
+          <div style="font-size:1.85rem; margin-bottom:6px; opacity:0.65;">🎧</div>
+          <div style="font-weight:700;">No Bluetooth Device Connected</div>
+          <div class="xs muted mt-1">Connect your Headphones, TWS, or Watch—battery & model appear automatically.</div>
+        </div>
+      `;
       return;
     }
-    mgList.innerHTML = state.devices.map((d) => `
-      <div class="list-row" data-id="${escapeHtml(d.id)}">
-        <div class="flex-row">
-          <span style="font-size:1.4rem;">${getDeviceEmoji(d.type)}</span>
-          <div>
-            <div style="font-weight:700;">${escapeHtml(d.name)} <span class="badge">${escapeHtml(d.type)}</span></div>
-            <div class="xs muted">${escapeHtml(d.metric || "Ready")} · 🔋 ${d.battery}% · <strong>${d.connected ? "Connected" : "Offline"}</strong></div>
+
+    const bat = typeof activeDevice.battery === "number" && activeDevice.battery >= 0 ? activeDevice.battery : null;
+    const batText = bat !== null ? `${bat}% Battery` : "Connected";
+    box.innerHTML = `
+      <div class="bt-live-card">
+        <div class="flex-row" style="gap:14px; flex:1; min-width:0;">
+          <div class="bt-logo-ring pulse">${getDeviceEmoji(activeDevice.type)}</div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:800; font-size:1.02rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(activeDevice.name)}
+            </div>
+            <div class="flex-row mt-1" style="gap:6px;">
+              <span class="badge badge-mint">● ${escapeHtml(activeDevice.type || "Audio")}</span>
+              <span class="badge badge-cyan">🔋 ${batText}</span>
+            </div>
+            ${bat !== null ? `<div class="m3-battery-bar" style="height:7px; margin-top:8px;"><div class="m3-battery-fill" style="width:${bat}%;"></div></div>` : ""}
           </div>
         </div>
-        <div class="flex-row">
-          <button type="button" class="btn btn-glass btn-sm" data-action="toggle-dev">${d.connected ? "Disconnect" : "Connect"}</button>
-          <button type="button" class="btn btn-glass btn-sm" data-action="edit-dev">✏️ Edit</button>
-          <button type="button" class="btn btn-danger btn-sm" data-action="del-dev">✕</button>
-        </div>
+        <button id="btResetCardBtn" type="button" class="btn btn-glass btn-sm">Clear</button>
       </div>
-    `).join("");
+    `;
+    document.getElementById("btResetCardBtn").addEventListener("click", () => {
+      activeDevice = null;
+      renderActiveBluetoothUI();
+    });
   }
+
+  window._onAndroidBluetoothChanged = (jsonStr) => {
+    try {
+      const parsed = jsonStr && jsonStr !== "null" ? JSON.parse(jsonStr) : null;
+      const wasName = activeDevice?.name || "";
+      if (!parsed || !parsed.name) {
+        activeDevice = null;
+        document.getElementById("btPopupModal").classList.remove("open");
+        renderActiveBluetoothUI();
+        return;
+      }
+      const isNewConnection = parsed.name !== wasName;
+      activeDevice = parsed;
+      renderActiveBluetoothUI();
+      if (isNewConnection) {
+        showBtMaterialPopup(parsed);
+      } else if (document.getElementById("btPopupModal").classList.contains("open")) {
+        showBtMaterialPopup(parsed);
+      }
+    } catch (_) {}
+  };
 
   // ---- Alarms ----
   function renderAlarmsUI() {
@@ -905,76 +954,24 @@
       if (row) player.loadAndPlay(Number(row.dataset.index));
     });
 
-    // Devices
+    // Live Bluetooth Detect + Material 3 Popup Close
+    document.getElementById("btPopupCloseBtn").addEventListener("click", () => document.getElementById("btPopupModal").classList.remove("open"));
+    document.getElementById("btPopupDoneBtn").addEventListener("click", () => document.getElementById("btPopupModal").classList.remove("open"));
+
     document.getElementById("scanBtBtn").addEventListener("click", async () => {
       try {
-        const res = await scanBluetoothDevice();
-        if (res?.multiple && Array.isArray(res.devices)) {
-          let added = 0;
-          res.devices.forEach((dev) => {
-            if (!state.devices.some((d) => d.name === dev.name)) {
-              state.devices.unshift(dev);
-              added++;
-            }
-          });
-          saveState(state);
-          renderDevicesUI();
-          showToast("Bluetooth Synced 📡", `Synced ${added} new device(s).`, "mint");
+        const dev = await scanBluetoothDevice();
+        if (!dev || !dev.name) {
+          activeDevice = null;
+          renderActiveBluetoothUI();
+          showToast("No Device Connected", "Connect your Bluetooth headphones or watch first.", "amber");
           return;
         }
-        state.devices.unshift(res);
-        saveState(state);
-        renderDevicesUI();
-        showToast("Connected", res.name, "mint");
+        activeDevice = dev;
+        renderActiveBluetoothUI();
+        showBtMaterialPopup(dev);
       } catch (err) {
         showToast("Bluetooth", err.message, "rose");
-      }
-    });
-    document.getElementById("addDeviceForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("devNameInput").value.trim();
-      const type = document.getElementById("devTypeInput").value;
-      state.devices.unshift({ id: "dev_" + Date.now(), name, type, connected: true, battery: 95, metric: "Active" });
-      saveState(state);
-      renderDevicesUI();
-      e.target.reset();
-      showToast("Device Added", name, "mint");
-    });
-    document.getElementById("devicesManageList").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
-      const dev = state.devices.find((d) => d.id === e.target.closest("[data-id]")?.dataset.id);
-      if (!dev) return;
-      const act = btn.dataset.action;
-      if (act === "toggle-dev") {
-        dev.connected = !dev.connected;
-        saveState(state);
-        renderDevicesUI();
-      } else if (act === "del-dev") {
-        state.devices = state.devices.filter((d) => d.id !== dev.id);
-        saveState(state);
-        renderDevicesUI();
-      } else if (act === "edit-dev") {
-        openEditModal("Edit Device", `
-          <div class="field-group"><label class="field-label">Name</label><input id="edDevName" type="text" class="glass-input" value="${escapeHtml(dev.name)}" required /></div>
-          <div class="field-group"><label class="field-label">Type</label>
-            <select id="edDevType" class="glass-select">
-              <option ${dev.type === "Watch" ? "selected" : ""}>Watch</option>
-              <option ${dev.type === "Headphones" ? "selected" : ""}>Headphones</option>
-              <option ${dev.type === "TWS" ? "selected" : ""}>TWS</option>
-              <option ${dev.type === "Smart Ring" ? "selected" : ""}>Smart Ring</option>
-              <option ${dev.type === "Smart Scale" ? "selected" : ""}>Smart Scale</option>
-            </select>
-          </div>
-          <div class="field-group"><label class="field-label">Battery (%)</label><input id="edDevBat" type="number" min="0" max="100" class="glass-input" value="${dev.battery}" /></div>
-        `, () => {
-          dev.name = document.getElementById("edDevName").value.trim();
-          dev.type = document.getElementById("edDevType").value;
-          dev.battery = Math.min(100, Math.max(0, Number(document.getElementById("edDevBat").value) || 80));
-          saveState(state);
-          renderDevicesUI();
-          showToast("Device Updated", dev.name, "mint");
-        });
       }
     });
 
@@ -1354,7 +1351,7 @@
         const logEl = document.getElementById("otaChangelogText");
         const apkBtn = document.getElementById("installApkUpdateBtn");
 
-        badge.textContent = `v${res.currentApkName || "2.9.0"} · Bundle ${res.currentBundleVersion || 1}`;
+        badge.textContent = `v${res.currentApkName || "3.0.2"} · Bundle ${res.currentBundleVersion || 3}`;
         if (res.bundleUpdated) {
           statusEl.textContent = `Updated UI to Bundle v${res.latestBundleVersion}! Reloading...`;
           logEl.textContent = res.changelog || "Applied latest OTA web update.";
@@ -1389,11 +1386,11 @@
         if (!r.ok) throw new Error("Not published yet");
         const m = await r.json();
         window._onOtaCheckResult(JSON.stringify({
-          currentApkName: "2.9.0",
-          currentBundleVersion: 1,
-          latestApkCode: m.apkVersionCode || 7,
-          latestApkName: m.apkVersionName || "2.9.0",
-          apkUpdateAvailable: (m.apkVersionCode || 0) > 7,
+          currentApkName: "3.0.2",
+          currentBundleVersion: 3,
+          latestApkCode: m.apkVersionCode || 10,
+          latestApkName: m.apkVersionName || "3.0.2",
+          apkUpdateAvailable: (m.apkVersionCode || 0) > 10,
           apkUrl: m.apkUrl || "",
           changelog: m.changelog || "Latest release checked.",
           message: "Connected to Chirag2219/nexwell-ota."
@@ -1417,14 +1414,21 @@
 
   // ---- Boot ----
   async function init() {
-    applyTheme(state.theme || "dark");
+    applyTheme(state.theme || "light");
     switchTab(state.activeTab || "home");
     await openDB().catch(() => {});
     bindEvents();
     if (window.NexWellI18n) window.NexWellI18n.applyTranslations(state.language || "en");
     renderProfileUI();
     renderHydrationUI();
-    renderDevicesUI();
+    // Auto-sync live connected Bluetooth device only (never show disconnected history)
+    if (window.NexWellAndroid?.getActiveConnectedDeviceJson) {
+      try {
+        const raw = window.NexWellAndroid.getActiveConnectedDeviceJson();
+        activeDevice = raw && raw !== "null" ? JSON.parse(raw) : null;
+      } catch (_) { activeDevice = null; }
+    }
+    renderActiveBluetoothUI();
     renderAlarmsUI();
     renderCheckinCalendar();
     renderWeeklyBuilder();
