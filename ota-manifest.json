@@ -1,0 +1,16 @@
+{
+  "bundleVersion": 1,
+  "bundleBaseUrl": "https://raw.githubusercontent.com/Chirag2219/nexwell-ota/main/www/",
+  "files": [
+    "index.html",
+    "styles.css",
+    "db.js",
+    "i18n.js",
+    "services.js",
+    "app.js"
+  ],
+  "apkVersionCode": 7,
+  "apkVersionName": "2.9.0",
+  "apkUrl": "https://github.com/Chirag2219/nexwell-ota/releases/latest/download/NexWell.apk",
+  "changelog": "NexWell v2.9.0 — GitHub OTA Web-Bundle & APK Release Updates enabled."
+}

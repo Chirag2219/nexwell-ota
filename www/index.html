@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NexWell — Routine Health & Wellness OS</title>
+  <link rel="icon" type="image/jpeg" href="assets/nexwell-icon.jpg" />
+  <link rel="apple-touch-icon" href="assets/nexwell-icon.jpg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#060d1a" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Live Alarm / 30-Min Water Modal -->
+  <div id="alertModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="flex-between mb-1">
+        <span id="alertModalBadge" class="badge badge-cyan">⏰ Alert</span>
+        <button id="alertModalClose" type="button" class="btn btn-glass btn-sm">Dismiss</button>
+      </div>
+      <h2 id="alertModalTitle" style="font-size:1.25rem; margin-bottom:8px;">Time to Hydrate!</h2>
+      <p id="alertModalBody" class="muted mb-2">Drink 250ml of water to stay energized.</p>
+      <div class="flex-row">
+        <button id="alertModalPrimaryBtn" type="button" class="btn btn-primary">💧 Log 250ml & Reset</button>
+        <button id="alertModalSnoozeBtn" type="button" class="btn btn-glass">Snooze 5 min</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Edit Modal -->
+  <div id="editModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="flex-between mb-2">
+        <h3 id="editModalTitle">Edit Item</h3>
+        <button id="editModalClose" type="button" class="btn btn-glass btn-sm">✕</button>
+      </div>
+      <form id="editModalForm">
+        <div id="editModalFields"></div>
+        <div class="flex-row mt-2" style="justify-content:flex-end;">
+          <button type="button" id="editModalCancel" class="btn btn-glass btn-sm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">💾 Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Recipe Instructions Modal -->
+  <div id="recipeModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="flex-between mb-2">
+        <h3 id="recipeModalTitle">Recipe</h3>
+        <button id="recipeModalClose" type="button" class="btn btn-glass btn-sm">✕</button>
+      </div>
+      <img id="recipeModalImg" src="" alt="" style="width:100%; height:170px; object-fit:cover; border-radius:14px; margin-bottom:12px;" />
+      <div id="recipeModalMeta" class="mb-2"></div>
+      <h4 class="small mb-1">Ingredients</h4>
+      <ul id="recipeModalIngredients" class="xs muted mb-2" style="padding-left:18px; line-height:1.6;"></ul>
+      <h4 class="small mb-1">Cooking Steps</h4>
+      <p id="recipeModalSteps" class="xs muted" style="white-space:pre-line; line-height:1.6;"></p>
+    </div>
+  </div>
+
+  <!-- Donation Modal -->
+  <div id="donateModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="flex-between mb-2">
+        <h3>☕ Support NexWell</h3>
+        <button id="donateModalClose" type="button" class="btn btn-glass btn-sm">✕</button>
+      </div>
+      <p class="small muted mb-2">If NexWell helps your daily health routine, support developer <strong>Chirago0o</strong> via UPI:</p>
+      <div class="glass-subcard flex-between mb-2">
+        <strong style="color:var(--accent-mint); font-size:1.05rem;">chiragdev@ptyes</strong>
+        <button id="modalCopyUpiBtn" type="button" class="btn btn-glass btn-sm">📋 Copy UPI</button>
+      </div>
+      <div class="flex-row">
+        <a href="upi://pay?pa=chiragdev@ptyes&pn=Chirago0o&cu=INR" class="btn btn-primary" style="flex:1;">💸 Pay via UPI App</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emergency SOS Overlay -->
+  <div id="sosLockOverlay" class="sos-lock-overlay" role="dialog" aria-modal="true">
+    <div style="max-width:440px; width:100%;">
+      <span class="badge badge-rose mb-2">🚨 EMERGENCY SOS MODE</span>
+      <h1 style="font-size:1.8rem; margin-bottom:8px;">Medical & Emergency Card</h1>
+      <p class="small" style="color:#e2e8f0; margin-bottom:16px;">
+        Patient: <strong id="sosPatientName">User</strong> · <span id="sosPatientBio">--</span>
+      </p>
+      <div class="glass-subcard mb-2" style="background:rgba(255,255,255,0.08); text-align:left;">
+        <div class="xs" style="color:#fda4af;">Emergency Contact</div>
+        <div id="sosContactDisplay" style="font-weight:800; font-size:1.06rem; margin:4px 0;">Not configured</div>
+        <div id="sosLocationDisplay" class="xs" style="color:#6ee7b7;">Locating GPS coordinates...</div>
+      </div>
+      <div class="item-list mb-2">
+        <button id="sosCallPrimaryBtn" type="button" class="btn btn-sos" style="width:100%; padding:14px;">📞 Call Emergency Contact (SIM 1)</button>
+        <div class="form-grid-2">
+          <button id="sosCallPoliceBtn" type="button" class="btn btn-glass" style="color:#fff;">🚓 Police (112)</button>
+          <button id="sosCallAmbulanceBtn" type="button" class="btn btn-glass" style="color:#fff;">🚑 Ambulance (108)</button>
+        </div>
+        <button id="sosSendLocBtn" type="button" class="btn btn-primary" style="width:100%;">📍 Send Live Location SMS</button>
+      </div>
+      <button id="sosExitLockBtn" type="button" class="btn btn-glass btn-sm" style="color:#fff;">Exit SOS Screen</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header: Brand Left | Dynamic Island Center | Donate + Theme Top-Right Corner -->
+    <header class="top-header">
+      <div class="brand-group" data-goto="home">
+        <img src="assets/nexwell-icon.jpg" alt="NexWell Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title">Nex<span>Well</span></div>
+          <div id="headerGreeting" class="brand-subtitle">Welcome back</div>
+        </div>
+      </div>
+
+      <div class="dynamic-island">
+        <button id="islandSosBtn" type="button" class="island-pill-btn island-sos-btn">🚨 SOS</button>
+        <button id="islandWaterBtn" type="button" class="island-pill-btn island-water-btn">💧 <span id="hdrWaterCountdown">30:00</span></button>
+        <button id="islandMusicBtn" type="button" class="island-pill-btn island-music-btn">🎵 <span id="islandMusicLabel">Player</span></button>
+      </div>
+
+      <div class="header-right-corner">
+        <button id="headerWeatherBtn" type="button" class="corner-btn corner-weather-btn" title="Weather · Tap to set city">
+          <span id="hdrWeatherIcon">🌤️</span>
+          <span id="hdrWeatherTemp">--°C</span>
+        </button>
+        <button id="headerDonateBtn" type="button" class="corner-btn corner-donate-btn" title="Support Developer">☕ Donate</button>
+        <button id="themeToggleBtn" type="button" class="corner-btn" title="Toggle Light / Dark Theme">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 1. HOME TAB ==================== -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="section-grid">
+        <!-- Short Compact Daily Quote Strip -->
+        <div class="glass-card col-12" style="padding:12px 16px;">
+          <div class="flex-between" style="gap:10px;">
+            <div class="hero-quote-box" style="flex:1;">
+              <div id="dailyQuoteText" class="quote-text">Small daily steps build unstoppable strength.</div>
+            </div>
+            <button id="refreshQuoteBtn" type="button" class="btn btn-glass btn-sm">↻</button>
+          </div>
+        </div>
+
+        <!-- Transparent Glossy Dynamic Music Player -->
+        <div class="glossy-music-card col-12" id="homeMusicSection">
+          <div class="card-header" style="margin-bottom:10px;">
+            <div class="card-title"><span class="icon-badge">🎧</span> <span data-i18n="music_title">Spatial Dolby Music</span></div>
+            <div class="flex-row">
+              <button id="toggleEqDrawerBtn" type="button" class="btn btn-glass btn-sm">EQ</button>
+              <button id="toggleQueueDrawerBtn" type="button" class="btn btn-glass btn-sm">Queue (<span id="trackCountBadge">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="music-stage mb-1">
+            <div id="musicDisc" class="music-disc"><div class="music-disc-inner">🎵</div></div>
+            <div style="flex:1; min-width:160px;">
+              <div id="musicTrackTitle" style="font-weight:800; font-size:1rem;">No Song Loaded</div>
+              <div id="musicTrackArtist" class="xs muted">Tap Folder or Songs to load offline music</div>
+              <div class="mt-1">
+                <input id="musicSeekRange" type="range" min="0" max="100" value="0" style="width:100%;" />
+                <div class="flex-between xs muted"><span id="musicTimeCur">0:00</span><span id="musicTimeDur">0:00</span></div>
+              </div>
+            </div>
+          </div>
+
+          <canvas id="musicVisualizer" class="music-visualizer mb-1" width="440" height="52"></canvas>
+
+          <div class="music-controls mb-1">
+            <button id="musicShuffleBtn" type="button" class="ctrl-btn" title="Shuffle">🔀</button>
+            <button id="musicPrevBtn" type="button" class="ctrl-btn" title="Previous">⏮</button>
+            <button id="musicPlayBtn" type="button" class="ctrl-btn ctrl-btn-play" title="Play">▶</button>
+            <button id="musicPauseBtn" type="button" class="ctrl-btn" title="Pause">⏸</button>
+            <button id="musicStopBtn" type="button" class="ctrl-btn" title="Stop">⏹</button>
+            <button id="musicNextBtn" type="button" class="ctrl-btn" title="Next">⏭</button>
+          </div>
+
+          <div class="flex-between mb-1">
+            <div class="flex-row xs muted">
+              <span>🔊</span>
+              <input id="musicVolumeRange" type="range" min="0" max="1" step="0.05" value="0.9" style="width:95px;" />
+            </div>
+            <div class="flex-row">
+              <label class="btn btn-glass btn-sm" style="cursor:pointer;">
+                🎵 Songs
+                <input id="offlineMusicInput" type="file" accept="audio/*" multiple hidden />
+              </label>
+              <button id="pickFolderBtn" type="button" class="btn btn-primary btn-sm">📁 Folder</button>
+              <input id="offlineFolderInput" type="file" webkitdirectory directory multiple hidden />
+            </div>
+          </div>
+
+          <!-- Collapsible EQ Drawer -->
+          <div id="eqDrawer" class="glass-subcard mt-1" style="display:none;">
+            <div class="flex-between mb-1">
+              <strong class="xs">5-Band Spatial EQ</strong>
+              <select id="eqPresetSelect" class="glass-select" style="width:auto; padding:4px 8px; font-size:0.76rem;">
+                <option value="dolby">Dolby Spatial</option>
+                <option value="bass">Workout Bass</option>
+                <option value="vocal">Vocal Focus</option>
+                <option value="flat">Flat</option>
+              </select>
+            </div>
+            <div class="eq-grid">
+              <div><input type="range" class="eq-slider" data-band="0" min="-10" max="10" value="5" style="width:100%;" /><div class="xs muted">60Hz</div></div>
+              <div><input type="range" class="eq-slider" data-band="1" min="-10" max="10" value="2" style="width:100%;" /><div class="xs muted">230Hz</div></div>
+              <div><input type="range" class="eq-slider" data-band="2" min="-10" max="10" value="1" style="width:100%;" /><div class="xs muted">910Hz</div></div>
+              <div><input type="range" class="eq-slider" data-band="3" min="-10" max="10" value="3" style="width:100%;" /><div class="xs muted">3.6k</div></div>
+              <div><input type="range" class="eq-slider" data-band="4" min="-10" max="10" value="4" style="width:100%;" /><div class="xs muted">14k</div></div>
+            </div>
+          </div>
+
+          <!-- Collapsible Compact Scrollable Playlist Drawer -->
+          <div id="queueDrawer" class="mt-1" style="display:none;">
+            <div id="musicPlaylist" class="playlist-scroll-box"></div>
+          </div>
+        </div>
+
+        <!-- Connected Devices Widget (Watch, Headphones, TWS) -->
+        <div class="glass-card col-6">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">⌚</span> <span data-i18n="devices_title">Connected Devices</span></div>
+            <button id="scanBtBtn" type="button" class="btn btn-primary btn-sm">📡 Sync Bluetooth</button>
+          </div>
+          <form id="addDeviceForm" class="glass-subcard mb-2">
+            <div class="form-grid-3">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label">Device Name</label>
+                <input id="devNameInput" type="text" class="glass-input" placeholder="Watch / Buds" required />
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label">Type</label>
+                <select id="devTypeInput" class="glass-select">
+                  <option value="Watch">Watch</option>
+                  <option value="Headphones">Headphones</option>
+                  <option value="TWS">TWS Earbuds</option>
+                  <option value="Smart Ring">Smart Ring</option>
+                  <option value="Smart Scale">Smart Scale</option>
+                </select>
+              </div>
+              <div class="field-group" style="margin-bottom:0; justify-content:flex-end;">
+                <button type="submit" class="btn btn-glass">+ Add</button>
+              </div>
+            </div>
+          </form>
+          <div id="devicesManageList" class="item-list"></div>
+        </div>
+
+        <!-- Water & Alarm Widget (Countdown stays in top Dynamic Island Bar only) -->
+        <div class="glass-card col-6" id="homeWaterSection">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">💧</span> <span data-i18n="water_alarms_title">Water & Alarms</span></div>
+            <label class="ios-switch" title="30-Min Water Alerts">
+              <input id="waterReminderToggle" type="checkbox" checked />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+          <div class="flex-row mb-2" style="justify-content:space-between; align-items:center;">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 120 120">
+                <circle class="ring-track" cx="60" cy="60" r="50"></circle>
+                <circle id="waterRingProgress" class="ring-progress" cx="60" cy="60" r="50" stroke="url(#waterGrad)" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                <defs>
+                  <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#06d6f2" />
+                    <stop offset="100%" stop-color="#1ef2a3" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="ring-center">
+                <div id="waterMlText" class="ring-val">0 ml</div>
+                <div id="waterGoalSub" class="ring-sub">of 2500 ml</div>
+              </div>
+            </div>
+            <div style="flex:1; min-width:150px;">
+              <div class="flex-row">
+                <button id="addWater250Btn" type="button" class="btn btn-primary btn-sm">+250ml</button>
+                <button id="addWater500Btn" type="button" class="btn btn-glass btn-sm">+500ml</button>
+                <button id="resetWaterLevelBtn" type="button" class="btn btn-danger btn-sm">🔄 <span data-i18n="reset_water">Reset</span></button>
+                <button id="testWaterAlertBtn" type="button" class="btn btn-glass btn-sm">🔔 <span data-i18n="test_alert">Test</span></button>
+              </div>
+            </div>
+          </div>
+
+          <form id="alarmForm" class="glass-subcard mb-2">
+            <div class="form-grid-3">
+              <div class="field-group" style="margin-bottom:6px;"><label class="field-label">Time</label><input id="alarmTimeInput" type="time" class="glass-input" required /></div>
+              <div class="field-group" style="margin-bottom:6px;"><label class="field-label">Label</label><input id="alarmLabelInput" type="text" class="glass-input" placeholder="Gym / Water" required /></div>
+              <div class="field-group" style="margin-bottom:6px;"><label class="field-label">Tone</label>
+                <select id="alarmToneInput" class="glass-select"><option>Crystal Pulse</option><option>Zen Chime</option><option>Vital Beat</option></select>
+              </div>
+            </div>
+            <div class="flex-between">
+              <div class="flex-row xs">
+                <label><input type="checkbox" class="alarm-day-cb" value="Mon" checked /> Mon</label>
+                <label><input type="checkbox" class="alarm-day-cb" value="Tue" checked /> Tue</label>
+                <label><input type="checkbox" class="alarm-day-cb" value="Wed" checked /> Wed</label>
+                <label><input type="checkbox" class="alarm-day-cb" value="Thu" checked /> Thu</label>
+                <label><input type="checkbox" class="alarm-day-cb" value="Fri" checked /> Fri</label>
+                <label><input type="checkbox" class="alarm-day-cb" value="Sat" checked /> Sat</label>
+                <label><input type="checkbox" class="alarm-day-cb" value="Sun" /> Sun</label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">+ Set Alarm</button>
+            </div>
+          </form>
+          <div id="alarmsList" class="item-list"></div>
+        </div>
+
+        <!-- Developer Credit ONLY in Home (and Settings) -->
+        <div class="glass-card col-12">
+          <div class="flex-between">
+            <div class="small">Developed by <strong>Chirago0o</strong> · <a href="https://lanceroms.patientpenguin1.chatgpt.site" target="_blank" rel="noopener noreferrer" style="color:var(--accent-cyan); font-weight:700;">https://lanceroms.patientpenguin1.chatgpt.site</a></div>
+            <div class="small">Donation UPI: <strong style="color:var(--accent-mint);">chiragdev@ptyes</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. WORKOUT PLAN TAB (ONLY Check-In Highlighter Calendar + Weekly Plan) ==================== -->
+    <section id="tab-workouts" class="tab-panel">
+      <div class="section-grid">
+        <!-- Workout Check-In Highlighter Calendar -->
+        <div class="glass-card col-5">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">📅</span> <span data-i18n="checkin_cal">Workout Check-In Calendar</span></div>
+            <span id="checkinCountBadge" class="badge badge-mint">0 Days Checked</span>
+          </div>
+          <p class="xs muted mb-2">Tap any date to highlight or unmark your workout check-in.</p>
+          <div class="calendar-header">
+            <button id="calPrevMonth" type="button" class="btn btn-glass btn-sm">◀</button>
+            <strong id="calMonthLabel">Month Year</strong>
+            <button id="calNextMonth" type="button" class="btn btn-glass btn-sm">▶</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="calendarDaysGrid" class="calendar-days"></div>
+        </div>
+
+        <!-- Custom Weekly Workout Plan (Mon–Sun) -->
+        <div class="glass-card col-7">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">🏋️</span> <span data-i18n="weekly_plan">Weekly Workout Plan (Mon–Sun)</span></div>
+            <div class="flex-row">
+              <span class="small muted">Rest Day:</span>
+              <label class="ios-switch">
+                <input id="dayRestToggle" type="checkbox" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+          </div>
+          <div id="weekDayTabs" class="week-day-tabs"></div>
+
+          <form id="addExerciseForm" class="glass-subcard mb-2">
+            <div class="flex-between mb-1">
+              <strong class="small" id="builderDayTitle">Monday</strong>
+              <div class="flex-row">
+                <input id="dayFocusInput" type="text" class="glass-input" placeholder="Day focus" style="width:190px; padding:6px 10px;" />
+                <button type="button" id="saveDayFocusBtn" class="btn btn-glass btn-sm">Save Focus</button>
+              </div>
+            </div>
+            <div class="form-grid-3">
+              <div class="field-group" style="margin-bottom:0;"><label class="field-label">Exercise</label><input id="exNameInput" type="text" class="glass-input" placeholder="Bench Press" required /></div>
+              <div class="field-group" style="margin-bottom:0;"><label class="field-label">Sets × Reps</label><input id="exTargetInput" type="text" class="glass-input" placeholder="4 × 10" required /></div>
+              <div class="field-group" style="margin-bottom:0;"><label class="field-label">Category</label>
+                <select id="exCatInput" class="glass-select"><option>Strength</option><option>Cardio</option><option>HIIT</option><option>Core</option><option>Mobility</option></select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm mt-2">+ Add Exercise</button>
+          </form>
+
+          <div id="dayWorkoutList" class="item-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. DIET PLAN TAB (+ Online Cookbook Recipe Search) ==================== -->
+    <section id="tab-diet" class="tab-panel">
+      <div class="section-grid">
+        <div class="glass-card col-5">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">⚖️</span> <span data-i18n="body_title">Weight, Height & Goal</span></div>
+            <span id="bmiCategoryBadge" class="badge badge-mint">Healthy</span>
+          </div>
+          <form id="bodyMetricsForm">
+            <div class="form-grid-2">
+              <div class="field-group"><label class="field-label">Weight (kg)</label><input id="bodyWeightInput" type="number" step="0.1" class="glass-input" required /></div>
+              <div class="field-group"><label class="field-label">Target Weight (kg)</label><input id="bodyTargetWeightInput" type="number" step="0.1" class="glass-input" /></div>
+              <div class="field-group"><label class="field-label">Height (cm)</label><input id="bodyHeightInput" type="number" step="0.5" class="glass-input" required /></div>
+              <div class="field-group"><label class="field-label">Goal</label>
+                <select id="bodyGoalSelect" class="glass-select"><option value="lose">Fat Loss</option><option value="maintain">Maintenance</option><option value="gain">Muscle Gain</option></select>
+              </div>
+              <div class="field-group"><label class="field-label">Diet Preference</label>
+                <select id="dietPrefSelect" class="glass-select"><option value="balanced">Balanced</option><option value="vegetarian">Vegetarian</option><option value="nonveg">Non-Veg High Protein</option><option value="vegan">Vegan</option><option value="keto">Keto</option></select>
+              </div>
+              <div class="field-group"><label class="field-label">Activity Level</label>
+                <select id="activityLevelSelect" class="glass-select"><option value="sedentary">Sedentary</option><option value="light">Light</option><option value="moderate">Moderate</option><option value="active">Very Active</option></select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">💾 Update Metrics & Daily Diet</button>
+          </form>
+          <div class="form-grid-3 mt-2">
+            <div class="glass-subcard"><div class="xs muted">BMI</div><div id="dietBmiValue" style="font-size:1.2rem;font-weight:800;">23.1</div></div>
+            <div class="glass-subcard"><div class="xs muted">Calories</div><div id="dietKcalValue" style="font-size:1.2rem;font-weight:800;">2100</div></div>
+            <div class="glass-subcard"><div class="xs muted">P / C / F</div><div id="dietMacroValue" style="font-size:0.86rem;font-weight:700;margin-top:4px;">--</div></div>
+          </div>
+        </div>
+
+        <div class="glass-card col-7">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">🥗</span> <span data-i18n="daily_diet_title">Daily Auto-Updated Online Diet</span></div>
+            <div class="flex-row">
+              <span id="dietSyncDateBadge" class="badge badge-cyan">Today</span>
+              <button id="refreshDietOnlineBtn" type="button" class="btn btn-glass btn-sm">↻ Refresh</button>
+            </div>
+          </div>
+          <p id="dietSourceSummary" class="xs muted mb-2"></p>
+          <div id="doctorConsensusBox" class="glass-subcard mb-2"></div>
+          <div id="dietMealsGrid" class="meal-grid"></div>
+        </div>
+
+        <!-- Online Cookbook & Recipe Search -->
+        <div class="glass-card col-12">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">📖</span> <span data-i18n="cookbook_title">Online Cookbook & Recipe Search</span></div>
+          </div>
+          <form id="cookbookSearchForm" class="flex-row mb-2">
+            <input id="cookbookQueryInput" type="text" class="glass-input" placeholder="Search any recipe online (e.g. chicken salad, salmon, oats, curry, pasta)..." style="flex:1; min-width:220px;" required />
+            <button type="submit" class="btn btn-primary">🔍 Search Cookbook</button>
+          </form>
+          <div id="cookbookResultsGrid" class="meal-grid">
+            <div class="glass-subcard muted small" style="grid-column:1/-1;">Search for any dish or ingredient above to fetch real recipes, ingredients, and cooking steps!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. PHOTOS TAB ==================== -->
+    <section id="tab-photos" class="tab-panel">
+      <div class="section-grid">
+        <div class="glass-card col-4">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">📸</span> <span data-i18n="upload_photos">Upload Daily Photos</span></div>
+          </div>
+          <form id="photoUploadForm" class="glass-subcard">
+            <div class="field-group"><label class="field-label">Date</label><input id="photoDateInput" type="date" class="glass-input" required /></div>
+            <div class="field-group"><label class="field-label">Category</label>
+              <select id="photoCategoryInput" class="glass-select">
+                <option value="Physique Progress">Physique Progress</option>
+                <option value="Healthy Meal">Healthy Meal</option>
+                <option value="Gym Check-in">Gym Check-in</option>
+                <option value="Outdoor Run">Outdoor Run</option>
+              </select>
+            </div>
+            <div class="field-group"><label class="field-label">Note / Weight</label><input id="photoNoteInput" type="text" class="glass-input" placeholder="e.g. Morning check-in · 70 kg" /></div>
+            <div class="field-group"><label class="field-label">Select Photo(s)</label><input id="photoFileInput" type="file" accept="image/*" multiple class="glass-input" required /></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">📤 Save Daily Photo</button>
+          </form>
+        </div>
+
+        <div class="glass-card col-8">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">🖼️</span> <span data-i18n="timeline_title">Daily-Wise Timeline</span> (<span id="photoCountBadge">0</span>)</div>
+            <div class="flex-row">
+              <input id="photoFilterDate" type="date" class="glass-input" style="width:auto; padding:6px 10px;" />
+              <button id="clearPhotoFilterBtn" type="button" class="btn btn-glass btn-sm">All</button>
+            </div>
+          </div>
+          <div id="photoVaultGrid" class="photo-vault-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. SETTINGS TAB ==================== -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="section-grid">
+        <!-- User Profile & Photo -->
+        <div class="glass-card col-6">
+          <div class="card-header"><div class="card-title"><span class="icon-badge">👤</span> User Details & Photo</div></div>
+          <div class="flex-row mb-2" style="gap:14px;">
+            <div id="profileAvatarPreview" class="profile-avatar-lg">A</div>
+            <div>
+              <h3 id="profileNameHeading">Alex Rivera</h3>
+              <p id="profileBioSub" class="muted small"></p>
+              <div class="flex-row mt-1">
+                <label class="btn btn-glass btn-sm" style="cursor:pointer;">📷 Upload Photo<input id="profilePhotoInput" type="file" accept="image/*" hidden /></label>
+                <button id="removeProfilePhotoBtn" type="button" class="btn btn-glass btn-sm">Reset</button>
+              </div>
+            </div>
+          </div>
+          <form id="profileForm">
+            <div class="form-grid-2">
+              <div class="field-group"><label class="field-label">Username</label><input id="profUsernameInput" type="text" class="glass-input" required /></div>
+              <div class="field-group"><label class="field-label">Email</label><input id="profEmailInput" type="email" class="glass-input" /></div>
+              <div class="field-group"><label class="field-label">Age</label><input id="profAgeInput" type="number" class="glass-input" /></div>
+              <div class="field-group"><label class="field-label">Gender</label>
+                <select id="profGenderSelect" class="glass-select"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+              </div>
+              <div class="field-group"><label class="field-label">City</label><input id="profCityInput" type="text" class="glass-input" /></div>
+              <div class="field-group"><label class="field-label">Water Goal (ml)</label><input id="profWaterGoalInput" type="number" step="100" class="glass-input" /></div>
+            </div>
+            <div class="field-group"><label class="field-label">Medical Bio / Blood Group (for SOS)</label><input id="profBioInput" type="text" class="glass-input" /></div>
+            <button type="submit" class="btn btn-primary">💾 Save User Details</button>
+          </form>
+        </div>
+
+        <!-- Google Sign-In & Google Drive Sync (NO Client ID / Webhook fields) -->
+        <div class="glass-card col-6">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">☁️</span> Google Sign-In & Drive Sync</div>
+            <span id="googleSyncBadge" class="badge">Not Signed In</span>
+          </div>
+          <div class="glass-subcard mb-2">
+            <div id="googleAccountLabel" class="small" style="font-weight:700;">Sign in with your Google Account to sync backups to Google Drive</div>
+            <div id="driveLastSyncLabel" class="xs muted mt-1 mb-2">Last sync: Ready</div>
+            <div class="field-group">
+              <label class="field-label">Google Email ID</label>
+              <input id="googleEmailInput" type="email" class="glass-input" placeholder="yourname@gmail.com" />
+            </div>
+            <div class="flex-between mb-2">
+              <span class="small">Auto Cloud Vault Backup</span>
+              <label class="ios-switch"><input id="autoCloudSyncToggle" type="checkbox" checked /><span class="ios-slider"></span></label>
+            </div>
+            <div class="flex-row">
+              <button id="googleSignInBtn" type="button" class="btn btn-primary btn-sm">G Sign In with Google</button>
+              <button id="driveSyncNowBtn" type="button" class="btn btn-glass btn-sm">☁️ Sync to Google Drive</button>
+              <button id="exportBackupBtn" type="button" class="btn btn-glass btn-sm">⬇ Export JSON</button>
+            </div>
+          </div>
+
+          <!-- Emergency Contact & Lock Screen Bar -->
+          <div class="card-header mt-2"><div class="card-title"><span class="icon-badge">🚨</span> Emergency Contact & SOS Bar</div>
+            <button id="testSosModeBtn" type="button" class="btn btn-sos btn-sm">Launch SOS</button>
+          </div>
+          <form id="emergencyForm" class="glass-subcard">
+            <div class="form-grid-2">
+              <div class="field-group"><label class="field-label">Contact Name</label><input id="sosContactNameInput" type="text" class="glass-input" required /></div>
+              <div class="field-group"><label class="field-label">Phone (SIM 1 Call)</label><input id="sosContactPhoneInput" type="tel" class="glass-input" required /></div>
+              <div class="field-group"><label class="field-label">Police</label><input id="sosPoliceInput" type="tel" class="glass-input" value="112" /></div>
+              <div class="field-group"><label class="field-label">Ambulance</label><input id="sosAmbulanceInput" type="tel" class="glass-input" value="108" /></div>
+            </div>
+            <div class="flex-between mb-1">
+              <span class="small">Lock-Screen Dynamic SOS Bar</span>
+              <label class="ios-switch"><input id="sosLockBarToggle" type="checkbox" checked /><span class="ios-slider"></span></label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">💾 Save Emergency Settings</button>
+          </form>
+        </div>
+
+        <!-- OTA Updates Card -->
+        <div class="glass-card col-12">
+          <div class="card-header">
+            <div class="card-title"><span class="icon-badge">🚀</span> App Updates (GitHub OTA)</div>
+            <span id="otaVersionBadge" class="badge badge-cyan">v2.9.0 · Bundle 1</span>
+          </div>
+          <div class="glass-subcard flex-between">
+            <div>
+              <div id="otaStatusText" class="small" style="font-weight:700;">Auto-checks Chirag2219/nexwell-ota on startup</div>
+              <div id="otaChangelogText" class="xs muted mt-1">Web UI updates apply automatically without reinstalling APK.</div>
+            </div>
+            <div class="flex-row">
+              <button id="checkOtaBtn" type="button" class="btn btn-primary btn-sm">🔄 Check for Updates</button>
+              <button id="installApkUpdateBtn" type="button" class="btn btn-glass btn-sm" style="display:none;">⬇ Download New APK</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language + Developer & Donation (ONLY in Home & Settings) -->
+        <div class="glass-card col-12">
+          <div class="card-header"><div class="card-title"><span class="icon-badge">🌐</span> <span data-i18n="language_title">App Language</span></div></div>
+          <div class="glass-subcard flex-between mb-2">
+            <span class="small" style="font-weight:700;">Select Language</span>
+            <select id="appLanguageSelect" class="glass-select" style="width:auto; min-width:210px;"></select>
+          </div>
+          <div class="card-header"><div class="card-title"><span class="icon-badge">💎</span> <span data-i18n="dev_title">Developer & Donation</span></div></div>
+          <div class="flex-between" style="gap:16px;">
+            <div class="flex-row" style="gap:14px;">
+              <img src="assets/nexwell-icon.jpg" alt="NexWell" style="width:60px; height:60px; border-radius:16px; border:1.5px solid var(--accent-cyan);" />
+              <div>
+                <h3>NexWell · Developed by Chirago0o</h3>
+                <a href="https://lanceroms.patientpenguin1.chatgpt.site" target="_blank" rel="noopener noreferrer" style="color:var(--accent-cyan); font-weight:700; font-size:0.88rem; display:block;">
+                  https://lanceroms.patientpenguin1.chatgpt.site
+                </a>
+                <a href="https://t.me/LanceRomsUpdates" target="_blank" rel="noopener noreferrer" style="color:var(--accent-mint); font-weight:700; font-size:0.86rem; display:inline-block; margin-top:4px;">
+                  ✈️ Telegram: t.me/LanceRomsUpdates
+                </a>
+              </div>
+            </div>
+            <div class="flex-row">
+              <a href="https://t.me/LanceRomsUpdates" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">✈️ Join Telegram</a>
+              <span class="badge badge-mint" style="font-size:0.85rem; padding:7px 12px;">UPI: chiragdev@ptyes</span>
+              <button id="copyDonationBtn" type="button" class="btn btn-glass btn-sm">📋 Copy UPI</button>
+              <a href="upi://pay?pa=chiragdev@ptyes&pn=Chirago0o&cu=INR" class="btn btn-primary btn-sm">☕ Donate</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Fixed Bottom Tab Dock (Below, 5 Clean Tabs) -->
+  <nav class="bottom-tab-dock" role="tablist" aria-label="NexWell Navigation">
+    <button type="button" class="nav-tab-btn active" data-tab="home"><span class="tab-ico">🏠</span><span data-i18n="tab_home">Home</span></button>
+    <button type="button" class="nav-tab-btn" data-tab="workouts"><span class="tab-ico">🏋️</span><span data-i18n="tab_workouts">Workout Plan</span></button>
+    <button type="button" class="nav-tab-btn" data-tab="diet"><span class="tab-ico">🥗</span><span data-i18n="tab_diet">Diet Plan</span></button>
+    <button type="button" class="nav-tab-btn" data-tab="photos"><span class="tab-ico">📸</span><span data-i18n="tab_photos">Photos</span></button>
+    <button type="button" class="nav-tab-btn" data-tab="settings"><span class="tab-ico">⚙️</span><span data-i18n="tab_settings">Settings</span></button>
+  </nav>
+
+  <script src="db.js" defer></script>
+  <script src="i18n.js" defer></script>
+  <script src="services.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
